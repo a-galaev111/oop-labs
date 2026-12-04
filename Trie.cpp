@@ -19,44 +19,44 @@ bool Trie::contains(std::string_view word) const {
 
 void Trie::insert(std::string_view word) {
     if (contains(word)) return;
+
     if (root == nullptr) {
         root = std::make_unique<Node>();
     }
-    Node* current = root.get();
-    size_type existingLength = 0;
 
-    while (existingLength < word.size()) {
-        auto it = current->children.find(word[existingLength]);
+    Node* current = root.get();
+    size_type i = 0;
+
+    while (i < word.size()) {
+        auto it = current->children.find(word[i]);
         if (it == current->children.end()) break;
         current = it->second.get();
-        ++existingLength;
+        i++;
     }
-    if (existingLength < word.size()) {
-        auto branch = std::make_unique<Node>();
-        Node* last = branch.get();
-        last->wordContainsCounter = 1;
-        for (size_type i = existingLength + 1; i < word.size(); ++i) {
-            auto next = std::make_unique<Node>();
-            Node* nextRaw = next.get();
-            last->children.emplace(word[i], std::move(next));
-            last = nextRaw;
-            last->wordContainsCounter = 1;
-        }
-        last->isEnd = true;
 
-        current->children.emplace(
-            word[existingLength],
-            std::move(branch)
-        );
+    if (i < word.size()) {
+        auto branch = std::make_unique<Node>();
+        Node* node = branch.get();
+        node->wordContainsCounter = 1;
+
+        for (size_type j = i + 1; j < word.size(); ++j) {
+            node->children[word[j]] = std::make_unique<Node>();
+            node = node->children[word[j]].get();
+            node->wordContainsCounter = 1;
+        }
+
+        node->isEnd = true;
+        current->children[word[i]] = std::move(branch);
     } else {
         current->isEnd = true;
     }
+
     current = root.get();
-    for (size_type i = 0; i < existingLength; ++i) {
-        current = current->children.find(word[i])->second.get();
-        ++current->wordContainsCounter;
+    for (size_type j = 0; j < i; ++j) {
+        current = current->children[word[j]].get();
+        current->wordContainsCounter++;
     }
-    ++wordCounter;
+    wordCounter++;
 }
 
 size_type Trie::size() const {
