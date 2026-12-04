@@ -22,20 +22,41 @@ void Trie::insert(std::string_view word) {
     if (root == nullptr) {
         root = std::make_unique<Node>();
     }
-    Node *current = root.get();
+    Node* current = root.get();
+    size_type existingLength = 0;
 
-    for (char c: word) {
-        auto it = current->children.find(c);
-        if (it != current->children.end()) {
-            current = it->second.get();
-        } else {
-            current->children[c] = std::make_unique<Node>();
-            current = current->children[c].get();
-        }
-        current->wordContainsCounter++;
+    while (existingLength < word.size()) {
+        auto it = current->children.find(word[existingLength]);
+        if (it == current->children.end()) break;
+        current = it->second.get();
+        ++existingLength;
     }
-    current->isEnd = true;
-    wordCounter++;
+    if (existingLength < word.size()) {
+        auto branch = std::make_unique<Node>();
+        Node* last = branch.get();
+        last->wordContainsCounter = 1;
+        for (size_type i = existingLength + 1; i < word.size(); ++i) {
+            auto next = std::make_unique<Node>();
+            Node* nextRaw = next.get();
+            last->children.emplace(word[i], std::move(next));
+            last = nextRaw;
+            last->wordContainsCounter = 1;
+        }
+        last->isEnd = true;
+
+        current->children.emplace(
+            word[existingLength],
+            std::move(branch)
+        );
+    } else {
+        current->isEnd = true;
+    }
+    current = root.get();
+    for (size_type i = 0; i < existingLength; ++i) {
+        current = current->children.find(word[i])->second.get();
+        ++current->wordContainsCounter;
+    }
+    ++wordCounter;
 }
 
 size_type Trie::size() const {
